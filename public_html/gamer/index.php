@@ -163,8 +163,9 @@
     </main>
 
     <!-- Footer -->
-    <footer class="w-full max-w-md text-center py-6 text-xs text-base-content/45">
-        <p>© 2026 LeoMaciel. Todos os direitos reservados.</p>
+    <footer class="w-full max-w-md text-center py-6 text-xs text-base-content/50">
+        <p>© 2026 Leo Maciel. Todos os direitos reservados.</p>
+        <p class="mt-1">Desenvolvido com carinho &amp; alta performance.</p>
     </footer>
 
 </body>
