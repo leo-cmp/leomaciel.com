@@ -94,6 +94,38 @@
                 </div>
             </a>
 
+            <!-- YouTube -->
+            <a href="https://www.youtube.com/@LeoMacielGames" target="_blank" rel="noopener noreferrer" class="link-card glass-panel w-full p-4 rounded-2xl flex items-center justify-between group">
+                <div class="flex items-center gap-3.5">
+                    <div class="w-11 h-11 rounded-xl bg-red-500/10 text-red-400 flex items-center justify-center text-xl group-hover:bg-red-500 group-hover:text-white transition-colors duration-200">
+                        <i class="fa-brands fa-youtube"></i>
+                    </div>
+                    <div class="text-left">
+                        <div class="font-semibold text-sm sm:text-base group-hover:text-primary transition-colors">YouTube</div>
+                        <div class="text-xs text-base-content/50">@LeoMacielGames</div>
+                    </div>
+                </div>
+                <div class="badge badge-sm badge-ghost font-medium text-xs gap-1 group-hover:badge-primary transition-colors">
+                    Assistir <i class="fa-solid fa-arrow-up-right-from-square text-[10px]"></i>
+                </div>
+            </a>
+
+            <!-- TikTok -->
+            <a href="https://www.tiktok.com/@leomaciel.lp" target="_blank" rel="noopener noreferrer" class="link-card glass-panel w-full p-4 rounded-2xl flex items-center justify-between group">
+                <div class="flex items-center gap-3.5">
+                    <div class="w-11 h-11 rounded-xl bg-cyan-500/10 text-cyan-400 flex items-center justify-center text-xl group-hover:bg-cyan-500 group-hover:text-white transition-colors duration-200">
+                        <i class="fa-brands fa-tiktok"></i>
+                    </div>
+                    <div class="text-left">
+                        <div class="font-semibold text-sm sm:text-base group-hover:text-primary transition-colors">TikTok</div>
+                        <div class="text-xs text-base-content/50">@leomaciel.lp</div>
+                    </div>
+                </div>
+                <div class="badge badge-sm badge-ghost font-medium text-xs gap-1 group-hover:badge-primary transition-colors">
+                    Seguir <i class="fa-solid fa-arrow-up-right-from-square text-[10px]"></i>
+                </div>
+            </a>
+
             <!-- LinkedIn -->
             <a href="https://linkedin.com/in/leo-cmp" target="_blank" rel="noopener noreferrer" class="link-card glass-panel w-full p-4 rounded-2xl flex items-center justify-between group">
                 <div class="flex items-center gap-3.5">
