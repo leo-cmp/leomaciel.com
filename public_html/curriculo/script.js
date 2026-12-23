@@ -52,7 +52,7 @@ document.addEventListener('DOMContentLoaded', () => {
     });
 
     // 3. HELPERS DE COOKIE PARA IDENTIFICAÇÃO DO VISITANTE
-    const VISITOR_COOKIE_NAME = 'cv_visitor';
+    const VISITOR_COOKIE_NAME = 'curriculo_visitor';
 
     function setVisitorCookie(name, phone) {
         const payload = encodeURIComponent(JSON.stringify({ name, phone }));
@@ -76,17 +76,17 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     // 4. CAPTURA DE ELEMENTOS DO HASH E EASTER EGG DO CONSOLE
-    const cvHashElement = document.getElementById('cvHash');
+    const curriculoHashElement = document.getElementById('curriculoHash');
     const printFooterLink = document.getElementById('printFooterLink');
     const resetAccessBtn = document.getElementById('resetAccessBtn');
     const isMasterFromServer = (typeof IS_MASTER_ACCESS !== 'undefined' && IS_MASTER_ACCESS === true);
 
     function logDeveloperEasterEgg(hash) {
-        if (window.cvEasterEggLogged) return;
-        window.cvEasterEggLogged = true;
+        if (window.curriculoEasterEggLogged) return;
+        window.curriculoEasterEggLogged = true;
 
         console.log(
-            `%c👋 Olá, Dev curioso! %c👀 Vi que você abriu o console para inspecionar o código!\n\nComo sei que você gosta de atalhos e boas práticas de engenharia, aqui está o seu código de acesso exclusivo para liberar o currículo sem precisar solicitar no WhatsApp:\n\n%c Código de Acesso: ${hash} %c\n\nDivirta-se analisando a arquitetura moderna deste CV feito com CSS Vanilla, Native Nesting, Cascade Layers e PHP dinâmico! 🚀`,
+            `%c👋 Olá, Dev curioso! %c👀 Vi que você abriu o console para inspecionar o código!\n\nComo sei que você gosta de atalhos e boas práticas de engenharia, aqui está o seu código de acesso exclusivo para liberar o currículo sem precisar solicitar no WhatsApp:\n\n%c Código de Acesso: ${hash} %c\n\nDivirta-se analisando a arquitetura moderna deste currículo feito com CSS Vanilla, Native Nesting, Cascade Layers e PHP dinâmico! 🚀`,
             "color: #00ff88; font-size: 14px; font-weight: bold;",
             "color: #9ca3af; font-size: 12px;",
             "background: #008f5d; color: #ffffff; padding: 4px 8px; border-radius: 6px; font-size: 13px; font-weight: bold; border: 1px solid #00ff88;",
@@ -96,7 +96,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
     if (!isMasterFromServer && typeof ROUTE_HASH !== 'undefined' && ROUTE_HASH !== '') {
         logDeveloperEasterEgg(ROUTE_HASH);
-        if (cvHashElement) cvHashElement.textContent = ROUTE_HASH;
+        if (curriculoHashElement) curriculoHashElement.textContent = ROUTE_HASH;
     }
 
     // 5. SISTEMA DE CONTROLE DE ACESSO (SOLICITAÇÃO VIA WHATSAPP + CÓDIGO DE 6 DÍGITOS)
@@ -179,7 +179,7 @@ document.addEventListener('DOMContentLoaded', () => {
     // Ação do botão "Novo Link" (Limpar sessão e redefinir)
     if (resetAccessBtn) {
         resetAccessBtn.addEventListener('click', () => {
-            localStorage.removeItem('cv_access');
+            localStorage.removeItem('curriculo_access');
             window.location.href = window.location.origin + BASE_DIR;
         });
     }
@@ -191,7 +191,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
     // Decisão de Desbloqueio baseada no Servidor PHP ou cache do LocalStorage
     if (typeof ACCESS_GRANTED_FROM_SERVER !== 'undefined' && ACCESS_GRANTED_FROM_SERVER === true) {
-        localStorage.setItem('cv_access', JSON.stringify({
+        localStorage.setItem('curriculo_access', JSON.stringify({
             hash: ROUTE_HASH,
             phone: ROUTE_PHONE,
             isMaster: isMasterFromServer,
@@ -200,7 +200,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
         grantAccess(ROUTE_HASH, ROUTE_PHONE, isMasterFromServer);
     } else {
-        const savedAccess = localStorage.getItem('cv_access');
+        const savedAccess = localStorage.getItem('curriculo_access');
         if (savedAccess) {
             try {
                 const accessData = JSON.parse(savedAccess);
@@ -208,13 +208,13 @@ document.addEventListener('DOMContentLoaded', () => {
                     grantAccess('', '', true);
                 } else if (accessData && accessData.hash) {
                     if (hasExplicitRouteHash && typeof ROUTE_HASH !== 'undefined' && ROUTE_HASH !== '' && accessData.hash !== ROUTE_HASH) {
-                        localStorage.removeItem('cv_access');
+                        localStorage.removeItem('curriculo_access');
                     } else {
                         grantAccess(accessData.hash, accessData.phone || '', false);
                     }
                 }
             } catch (e) {
-                localStorage.removeItem('cv_access');
+                localStorage.removeItem('curriculo_access');
             }
         }
     }
@@ -400,7 +400,7 @@ document.addEventListener('DOMContentLoaded', () => {
                     isMaster: isMaster,
                     timestamp: Date.now()
                 };
-                localStorage.setItem('cv_access', JSON.stringify(accessData));
+                localStorage.setItem('curriculo_access', JSON.stringify(accessData));
 
                 setTimeout(() => {
                     if (accessOverlay) {

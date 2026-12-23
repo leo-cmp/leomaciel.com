@@ -5,7 +5,7 @@
 
 require_once dirname(__DIR__, 2) . '/config.php';
 
-// Define o diretório base dinamicamente para suportar execução em subpastas (como /cv)
+// Define o diretório base dinamicamente para suportar execução em subpastas (como /curriculo)
 $baseDir = rtrim(dirname($_SERVER['SCRIPT_NAME']), '/\\');
 
 $accessGranted = false;
@@ -399,7 +399,7 @@ if (empty($routeHash)) {
 
         <!-- RODAPÉ EXCLUSIVO PARA IMPRESSÃO -->
         <footer class="print-only-footer">
-            <p>Para visualizar online acesse: <strong id="printFooterLink">leomaciel.com/cv/<?php if (!$isMasterAccess): ?><span id="cvHash"><?php echo htmlspecialchars($routeHash, ENT_QUOTES, 'UTF-8'); ?></span><?php endif; ?></strong></p>
+            <p>Para visualizar online acesse: <strong id="printFooterLink">leomaciel.com/curriculo/<?php if (!$isMasterAccess): ?><span id="curriculoHash"><?php echo htmlspecialchars($routeHash, ENT_QUOTES, 'UTF-8'); ?></span><?php endif; ?></strong></p>
         </footer>
     </div>
 
