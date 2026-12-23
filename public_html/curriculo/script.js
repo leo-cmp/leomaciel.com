@@ -78,7 +78,6 @@ document.addEventListener('DOMContentLoaded', () => {
     // 4. CAPTURA DE ELEMENTOS DO HASH E EASTER EGG DO CONSOLE
     const curriculoHashElement = document.getElementById('curriculoHash');
     const printFooterLink = document.getElementById('printFooterLink');
-    const resetAccessBtn = document.getElementById('resetAccessBtn');
     const isMasterFromServer = (typeof IS_MASTER_ACCESS !== 'undefined' && IS_MASTER_ACCESS === true);
 
     function logDeveloperEasterEgg(hash) {
@@ -153,10 +152,6 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     function grantAccess(hash, phone, isMaster = false) {
-        if (resetAccessBtn) {
-            resetAccessBtn.style.display = 'flex';
-        }
-
         if (accessOverlay) {
             accessOverlay.classList.add('hidden');
         }
@@ -174,14 +169,6 @@ document.addEventListener('DOMContentLoaded', () => {
                 printFooterLink.innerHTML = `${hostPath}/`;
             }
         }
-    }
-
-    // Ação do botão "Novo Link" (Limpar sessão e redefinir)
-    if (resetAccessBtn) {
-        resetAccessBtn.addEventListener('click', () => {
-            localStorage.removeItem('curriculo_access');
-            window.location.href = window.location.origin + BASE_DIR;
-        });
     }
 
     // Verifica se a URL atual contém um hash explícito após o BASE_DIR

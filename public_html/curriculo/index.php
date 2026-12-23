@@ -91,9 +91,6 @@ if (empty($routeHash)) {
 <body>
     <!-- Controles de Interface (Ocultos na Impressão) -->
     <div class="interface-controls" id="interfaceControls">
-        <button id="resetAccessBtn" class="btn-control" aria-label="Gerar acesso para outra empresa" title="Novo Link (Outra Empresa)" style="display: none;">
-            <i class="fa-solid fa-user-plus"></i> <span>Novo Link</span>
-        </button>
         <button id="themeToggle" class="btn-control" aria-label="Alternar tema claro/escuro" title="Alternar Tema">
             <i class="fa-solid fa-moon"></i>
         </button>
