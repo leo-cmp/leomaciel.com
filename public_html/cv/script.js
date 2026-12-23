@@ -1,25 +1,25 @@
 /**
  * SCRIPT - CURRÍCULO PORTFÓLIO LEONARDO MACIEL
- * Controle de Tema Dinâmico, LocalStorage, Roteador de Acesso WhatsApp e Impressão
+ * Controle de Tema Dinâmico, Cookies, LocalStorage, Acesso via WhatsApp/Código e Impressão
  */
 
 document.addEventListener('DOMContentLoaded', () => {
     const themeToggleBtn = document.getElementById('themeToggle');
     const printBtn = document.getElementById('printBtn');
-    
+
     // 1. GERENCIAMENTO DE TEMA (LIGHT/DARK) NATIVO
-    
+
     const savedTheme = localStorage.getItem('theme');
     const systemPrefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
-    
+
     let currentTheme = savedTheme || (systemPrefersDark ? 'dark' : 'light');
     applyTheme(currentTheme);
-    
+
     function applyTheme(theme) {
         document.documentElement.style.colorScheme = theme;
         document.body.classList.remove('light-theme', 'dark-theme');
         document.body.classList.add(`${theme}-theme`);
-        
+
         const icon = themeToggleBtn.querySelector('i');
         if (theme === 'dark') {
             icon.className = 'fa-solid fa-sun';
@@ -30,15 +30,15 @@ document.addEventListener('DOMContentLoaded', () => {
             themeToggleBtn.title = 'Alternar para Tema Escuro';
             themeToggleBtn.setAttribute('aria-label', 'Alternar para Tema Escuro');
         }
-        
+
         localStorage.setItem('theme', theme);
     }
-    
+
     themeToggleBtn.addEventListener('click', () => {
         const nextTheme = document.documentElement.style.colorScheme === 'dark' ? 'light' : 'dark';
         applyTheme(nextTheme);
     });
-    
+
     window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', (e) => {
         if (!localStorage.getItem('theme')) {
             applyTheme(e.matches ? 'dark' : 'light');
@@ -46,22 +46,47 @@ document.addEventListener('DOMContentLoaded', () => {
     });
 
     // 2. GATILHO DE IMPRESSÃO (GERAÇÃO DE PDF EM A4)
-    
+
     printBtn.addEventListener('click', () => {
         window.print();
     });
 
-    // 3. CAPTURA DE ELEMENTOS DO HASH (GERADO DINAMICAMENTE PELO PHP)
+    // 3. HELPERS DE COOKIE PARA IDENTIFICAÇÃO DO VISITANTE
+    const VISITOR_COOKIE_NAME = 'cv_visitor';
+
+    function setVisitorCookie(name, phone) {
+        const payload = encodeURIComponent(JSON.stringify({ name, phone }));
+        const maxAge = 60 * 60 * 24 * 30; // 30 dias
+        document.cookie = `${VISITOR_COOKIE_NAME}=${payload}; max-age=${maxAge}; path=/; SameSite=Lax`;
+    }
+
+    function getVisitorCookie() {
+        const cookies = document.cookie ? document.cookie.split('; ') : [];
+        for (const cookie of cookies) {
+            const [key, ...rest] = cookie.split('=');
+            if (key === VISITOR_COOKIE_NAME) {
+                try {
+                    return JSON.parse(decodeURIComponent(rest.join('=')));
+                } catch (e) {
+                    return null;
+                }
+            }
+        }
+        return null;
+    }
+
+    // 4. CAPTURA DE ELEMENTOS DO HASH E EASTER EGG DO CONSOLE
     const cvHashElement = document.getElementById('cvHash');
     const printFooterLink = document.getElementById('printFooterLink');
     const resetAccessBtn = document.getElementById('resetAccessBtn');
+    const isMasterFromServer = (typeof IS_MASTER_ACCESS !== 'undefined' && IS_MASTER_ACCESS === true);
 
     function logDeveloperEasterEgg(hash) {
         if (window.cvEasterEggLogged) return;
         window.cvEasterEggLogged = true;
 
         console.log(
-            `%c👋 Olá, Dev curioso! %c👀 Vi que você abriu o console para inspecionar o código!\n\nComo sei que você gosta de atalhos e boas práticas de engenharia, aqui está o seu código de acesso exclusivo para liberar o currículo sem precisar preencher o WhatsApp:\n\n%c Código de Acesso: ${hash} %c\n\nDivirta-se analisando a arquitetura moderna deste CV feito com CSS Vanilla, Native Nesting, Cascade Layers e PHP dinâmico! 🚀`,
+            `%c👋 Olá, Dev curioso! %c👀 Vi que você abriu o console para inspecionar o código!\n\nComo sei que você gosta de atalhos e boas práticas de engenharia, aqui está o seu código de acesso exclusivo para liberar o currículo sem precisar solicitar no WhatsApp:\n\n%c Código de Acesso: ${hash} %c\n\nDivirta-se analisando a arquitetura moderna deste CV feito com CSS Vanilla, Native Nesting, Cascade Layers e PHP dinâmico! 🚀`,
             "color: #00ff88; font-size: 14px; font-weight: bold;",
             "color: #9ca3af; font-size: 12px;",
             "background: #008f5d; color: #ffffff; padding: 4px 8px; border-radius: 6px; font-size: 13px; font-weight: bold; border: 1px solid #00ff88;",
@@ -69,23 +94,19 @@ document.addEventListener('DOMContentLoaded', () => {
         );
     }
 
-    // Exibe o Easter Egg no console usando o hash injetado pelo PHP (oculta se for o código master)
-    if (typeof ROUTE_HASH !== 'undefined' && ROUTE_HASH !== '') {
-        const isMasterRoute = (typeof MASTER_CODE !== 'undefined' && MASTER_CODE !== '' && ROUTE_HASH === MASTER_CODE);
-        if (!isMasterRoute) {
-            logDeveloperEasterEgg(ROUTE_HASH);
-            if (cvHashElement) cvHashElement.textContent = ROUTE_HASH;
-        }
+    if (!isMasterFromServer && typeof ROUTE_HASH !== 'undefined' && ROUTE_HASH !== '') {
+        logDeveloperEasterEgg(ROUTE_HASH);
+        if (cvHashElement) cvHashElement.textContent = ROUTE_HASH;
     }
 
-    // 4. SISTEMA DE CONTROLE DE ACESSO POR WHATSAPP (OVERLAY & BLOQUEIO OTP)
+    // 5. SISTEMA DE CONTROLE DE ACESSO (SOLICITAÇÃO VIA WHATSAPP + CÓDIGO DE 6 DÍGITOS)
     const accessOverlay = document.getElementById('accessOverlay');
     const accessForm = document.getElementById('accessForm');
     const accessMessage = document.getElementById('accessMessage');
     const submitAccessBtn = document.getElementById('submitAccessBtn');
+    const nameInput = document.getElementById('visitorName');
     const phoneInput = document.getElementById('whatsappNumber');
-    
-    // Novas referências de passos OTP
+
     const stepPhone = document.getElementById('stepPhone');
     const stepCode = document.getElementById('stepCode');
     const backToPhoneBtn = document.getElementById('backToPhoneBtn');
@@ -93,40 +114,59 @@ document.addEventListener('DOMContentLoaded', () => {
     const otpInputs = document.querySelectorAll('.otp-input');
     const accessIcon = document.getElementById('accessIcon');
 
-    // Máscara dinâmica de formulário para celular no Brasil (ex: (31) 99999-9999)
+    function formatBrazilianPhone(rawValue) {
+        let value = rawValue.replace(/\D/g, '').slice(0, 11);
+        let match = value.match(/^(\d{0,2})(\d{0,5})(\d{0,4})$/);
+        if (!match) return rawValue;
+        return !match[2]
+            ? match[1]
+            : '(' + match[1] + ') ' + match[2] + (match[3] ? '-' + match[3] : '');
+    }
+
+    // Pré-preenche nome e telefone se já existirem no cookie
+    const savedVisitor = getVisitorCookie();
+    if (savedVisitor) {
+        if (nameInput && savedVisitor.name) nameInput.value = savedVisitor.name;
+        if (phoneInput && savedVisitor.phone) phoneInput.value = formatBrazilianPhone(savedVisitor.phone);
+    }
+
+    // Máscara dinâmica de formulário para celular no Brasil
     if (phoneInput) {
         phoneInput.addEventListener('input', (e) => {
-            let value = e.target.value.replace(/\D/g, '');
-            let match = value.match(/^(\d{0,2})(\d{0,5})(\d{0,4})$/);
-            if (match) {
-                e.target.value = !match[2] 
-                    ? match[1] 
-                    : '(' + match[1] + ') ' + match[2] + (match[3] ? '-' + match[3] : '');
-            }
+            e.target.value = formatBrazilianPhone(e.target.value);
         });
     }
 
-    function grantAccess(hash, phone) {
-        // Mostra o botão "Novo Link" nos controles de interface
+    function showMessage(text, type) {
+        accessMessage.textContent = text;
+        accessMessage.className = 'access-message';
+        accessMessage.style.display = '';
+        if (type) {
+            accessMessage.classList.add(type);
+        }
+    }
+
+    function clearMessage() {
+        accessMessage.className = 'access-message';
+        accessMessage.style.display = 'none';
+        accessMessage.textContent = '';
+    }
+
+    function grantAccess(hash, phone, isMaster = false) {
         if (resetAccessBtn) {
             resetAccessBtn.style.display = 'flex';
         }
 
-        // Remove a tela de bloqueio
         if (accessOverlay) {
             accessOverlay.classList.add('hidden');
         }
 
-        // Atualiza o link do rodapé de impressão para incluir hash e telefone (ou link limpo se for master)
         if (printFooterLink) {
-            // Calcula o host com o diretório base
             const hostPath = window.location.host + BASE_DIR;
-            const isMaster = (typeof MASTER_CODE !== 'undefined' && MASTER_CODE !== '' && hash === MASTER_CODE);
-            
+
             if (isMaster) {
-                // Código mestre: link 100% limpo no PDF, sem hash nem telefone
                 printFooterLink.innerHTML = `${hostPath}/`;
-            } else if (phone) {
+            } else if (hash && phone) {
                 printFooterLink.innerHTML = `${hostPath}/${hash}/${phone}`;
             } else if (hash) {
                 printFooterLink.innerHTML = `${hostPath}/${hash}`;
@@ -140,129 +180,105 @@ document.addEventListener('DOMContentLoaded', () => {
     if (resetAccessBtn) {
         resetAccessBtn.addEventListener('click', () => {
             localStorage.removeItem('cv_access');
-            // Redireciona para tirar parâmetros antigos do path (URL limpa)
             window.location.href = window.location.origin + BASE_DIR;
         });
     }
 
+    // Verifica se a URL atual contém um hash explícito após o BASE_DIR
+    const normalizedPath = window.location.pathname.replace(/\/+$/, '');
+    const normalizedBase = BASE_DIR.replace(/\/+$/, '');
+    const hasExplicitRouteHash = normalizedPath.length > normalizedBase.length;
+
     // Decisão de Desbloqueio baseada no Servidor PHP ou cache do LocalStorage
     if (typeof ACCESS_GRANTED_FROM_SERVER !== 'undefined' && ACCESS_GRANTED_FROM_SERVER === true) {
-        // Usuário acessou com rota autorizada pelo PHP
         localStorage.setItem('cv_access', JSON.stringify({
             hash: ROUTE_HASH,
             phone: ROUTE_PHONE,
+            isMaster: isMasterFromServer,
             timestamp: Date.now()
         }));
-        
-        grantAccess(ROUTE_HASH, ROUTE_PHONE);
+
+        grantAccess(ROUTE_HASH, ROUTE_PHONE, isMasterFromServer);
     } else {
-        // Se o servidor não liberou a requisição atual, verifica se há sessão anterior no cache local
         const savedAccess = localStorage.getItem('cv_access');
         if (savedAccess) {
             try {
                 const accessData = JSON.parse(savedAccess);
-                if (accessData && accessData.hash) {
-                    const isSavedMaster = (typeof MASTER_CODE !== 'undefined' && MASTER_CODE !== '' && accessData.hash === MASTER_CODE);
-                    if (isSavedMaster) {
-                        grantAccess(accessData.hash, '');
-                    } else if (accessData.phone) {
-                        // Se o hash na URL for diferente do hash da sessão salva, invalida a sessão local
-                        if (typeof ROUTE_HASH !== 'undefined' && ROUTE_HASH !== '' && accessData.hash !== ROUTE_HASH) {
-                            localStorage.removeItem('cv_access');
-                        } else {
-                            grantAccess(accessData.hash, accessData.phone);
-                        }
+                if (accessData && accessData.isMaster) {
+                    grantAccess('', '', true);
+                } else if (accessData && accessData.hash) {
+                    if (hasExplicitRouteHash && typeof ROUTE_HASH !== 'undefined' && ROUTE_HASH !== '' && accessData.hash !== ROUTE_HASH) {
+                        localStorage.removeItem('cv_access');
+                    } else {
+                        grantAccess(accessData.hash, accessData.phone || '', false);
                     }
                 }
             } catch (e) {
-                // Limpa registros corrompidos e mantém a tela bloqueada
                 localStorage.removeItem('cv_access');
             }
         }
     }
 
-    // Submissão do Formulário de Acesso por WhatsApp (Etapa 1)
+    function openCodeStep() {
+        if (stepPhone) stepPhone.classList.add('hidden');
+        if (stepCode) stepCode.classList.remove('hidden');
+        if (accessIcon) accessIcon.innerHTML = '<i class="fa-solid fa-key"></i>';
+        if (otpInputs[0]) otpInputs[0].focus();
+    }
+
+    // Submissão do Formulário de Solicitação via WhatsApp (Etapa 1)
     if (accessForm) {
         accessForm.addEventListener('submit', (e) => {
             e.preventDefault();
-            
-            const rawPhone = phoneInput.value;
-            const currentHash = (typeof ROUTE_HASH !== 'undefined' && ROUTE_HASH !== '') ? ROUTE_HASH : 'DEFAULT';
-            
-            // Estado visual de carregamento
-            submitAccessBtn.disabled = true;
-            const originalBtnContent = submitAccessBtn.innerHTML;
-            submitAccessBtn.innerHTML = '<span>Verificando WhatsApp...</span> <i class="fa-solid fa-circle-notch fa-spin"></i>';
-            
-            // Oculta mensagens de feedback anteriores e limpa estilos inline
-            accessMessage.className = 'access-message';
-            accessMessage.style.display = '';
+            clearMessage();
 
-            // Dispara requisição assíncrona POST para o backend PHP
+            const visitorName = nameInput ? nameInput.value.trim() : '';
+            const rawPhone = phoneInput ? phoneInput.value.trim() : '';
+            const phoneDigits = rawPhone.replace(/\D/g, '');
+            const currentHash = (typeof ROUTE_HASH !== 'undefined' && ROUTE_HASH !== '') ? ROUTE_HASH : '';
+
+            if (!visitorName) {
+                showMessage('Por favor, informe o seu nome.', 'error');
+                if (nameInput) nameInput.focus();
+                return;
+            }
+
+            if (phoneDigits.length < 10 || phoneDigits.length > 15) {
+                showMessage('Número de WhatsApp inválido. Informe DDD + Número.', 'error');
+                if (phoneInput) phoneInput.focus();
+                return;
+            }
+
+            // Salva dados do visitante em cookie para vincular quando o código for inserido
+            setVisitorCookie(visitorName, rawPhone);
+
+            // Registra a solicitação no backend sem bloquear a abertura do WhatsApp
             fetch(BASE_DIR + '/process_access.php', {
                 method: 'POST',
-                headers: {
-                    'Content-Type': 'application/json'
-                },
+                headers: { 'Content-Type': 'application/json' },
+                keepalive: true,
                 body: JSON.stringify({
+                    action: 'request',
                     hash: currentHash,
+                    name: visitorName,
                     phone: rawPhone
                 })
-            })
-            .then(response => {
-                return response.text().then(text => {
-                    let data = null;
-                    try {
-                        data = JSON.parse(text);
-                    } catch (e) {
-                        // Resposta não é um JSON válido (ex: vazio ou erro 500 em HTML)
-                    }
-
-                    if (!response.ok) {
-                        const errorMsg = (data && data.message) 
-                            ? data.message 
-                            : `Erro no servidor de autenticação (Código ${response.status}).`;
-                        throw new Error(errorMsg);
-                    }
-
-                    if (!data) {
-                        throw new Error('Resposta inválida do servidor. Por favor, tente novamente mais tarde.');
-                    }
-
-                    return data;
-                });
-            })
-            .then(data => {
-                if (data.success) {
-                    // Restaura botão original
-                    submitAccessBtn.disabled = false;
-                    submitAccessBtn.innerHTML = originalBtnContent;
-                    
-                    // Sucesso! Oculta formulário de telefone e mostra caixas de código
-                    if (stepPhone) stepPhone.classList.add('hidden');
-                    if (stepCode) stepCode.classList.remove('hidden');
-                    
-                    // Muda ícone para chave
-                    if (accessIcon) accessIcon.innerHTML = '<i class="fa-solid fa-key"></i>';
-                    
-                    // Limpa mensagens anteriores
-                    accessMessage.style.display = 'none';
-                    accessMessage.className = 'access-message';
-                    
-                    // Foca no primeiro input de código
-                    if (otpInputs[0]) otpInputs[0].focus();
-                } else {
-                    throw new Error(data.message || 'Falha ao processar o acesso.');
-                }
-            })
-            .catch(error => {
-                // Exibe erro na interface de forma integrada e reabilita o formulário
-                accessMessage.textContent = error.message || 'Ocorreu um erro ao validar seu número. Verifique os dados e tente novamente.';
-                accessMessage.classList.add('error');
-                
-                submitAccessBtn.disabled = false;
-                submitAccessBtn.innerHTML = originalBtnContent;
+            }).catch(() => {
+                // Falha silenciosa no log não impede a solicitação via WhatsApp
             });
+
+            // Monta o link do WhatsApp com mensagem pré-definida
+            const ownerPhone = (typeof WHATSAPP_OWNER_PHONE !== 'undefined' && WHATSAPP_OWNER_PHONE)
+                ? WHATSAPP_OWNER_PHONE
+                : '5531996082166';
+            const prefilledText = `Olá! Meu nome é ${visitorName} e gostaria de solicitar o código de acesso para visualizar o seu currículo online.`;
+            const whatsappUrl = `https://wa.me/${ownerPhone}?text=${encodeURIComponent(prefilledText)}`;
+
+            window.open(whatsappUrl, '_blank', 'noopener,noreferrer');
+
+            // Avança para a etapa de digitação do código
+            openCodeStep();
+            showMessage('WhatsApp aberto! Assim que receber o código de 6 caracteres, digite-o acima.', 'success');
         });
     }
 
@@ -271,91 +287,64 @@ document.addEventListener('DOMContentLoaded', () => {
         backToPhoneBtn.addEventListener('click', () => {
             if (stepCode) stepCode.classList.add('hidden');
             if (stepPhone) stepPhone.classList.remove('hidden');
-            
-            // Reseta ícone para cadeado
             if (accessIcon) accessIcon.innerHTML = '<i class="fa-solid fa-lock"></i>';
-            
-            // Oculta e limpa mensagens de feedback
-            accessMessage.className = 'access-message';
-            accessMessage.style.display = 'none';
-            accessMessage.textContent = '';
-            
-            // Limpa os campos de código
-            otpInputs.forEach(inp => inp.value = '');
+
+            clearMessage();
+            otpInputs.forEach(inp => {
+                inp.value = '';
+                inp.disabled = false;
+            });
         });
     }
 
     // Botão "Já tenho um código" (Etapa 1 -> Etapa 2)
     if (goToCodeBtn) {
         goToCodeBtn.addEventListener('click', () => {
-            if (stepPhone) stepPhone.classList.add('hidden');
-            if (stepCode) stepCode.classList.remove('hidden');
-            
-            // Muda ícone para chave
-            if (accessIcon) accessIcon.innerHTML = '<i class="fa-solid fa-key"></i>';
-            
-            // Oculta e limpa mensagens de feedback
-            accessMessage.className = 'access-message';
-            accessMessage.style.display = 'none';
-            accessMessage.textContent = '';
-            
-            // Foca no primeiro input de código
-            if (otpInputs[0]) otpInputs[0].focus();
+            clearMessage();
+            openCodeStep();
         });
     }
 
-    // Navegação Inteligente nos Inputs OTP
+    // Navegação Inteligente nos Inputs de Código (6 caracteres)
     otpInputs.forEach((input, index) => {
-        // Ao digitar um caractere alfanumérico
         input.addEventListener('input', (e) => {
-            // Aceita apenas letras e números
             let val = e.target.value.replace(/[^a-zA-Z0-9]/g, '').toUpperCase();
             e.target.value = val;
 
             if (val.length === 1) {
-                // Foca no próximo input se existir
                 if (index < otpInputs.length - 1) {
                     otpInputs[index + 1].focus();
                 } else {
-                    // É o último input, executa a verificação automática
                     checkOtpCode();
                 }
             }
         });
 
-        // Eventos de teclado especiais (Backspace para retornar foco)
         input.addEventListener('keydown', (e) => {
             if (e.key === 'Backspace') {
-                if (input.value.length === 0) {
-                    // Se o campo já estiver vazio, foca no anterior e apaga
-                    if (index > 0) {
-                        otpInputs[index - 1].focus();
-                        otpInputs[index - 1].value = '';
-                        e.preventDefault();
-                    }
+                if (input.value.length === 0 && index > 0) {
+                    otpInputs[index - 1].focus();
+                    otpInputs[index - 1].value = '';
+                    e.preventDefault();
                 }
             }
         });
 
-        // Suporte para colar o código de 6 dígitos de uma vez (Ctrl+V)
         input.addEventListener('paste', (e) => {
             e.preventDefault();
             const pastedText = (e.clipboardData || window.clipboardData).getData('text');
             const cleanText = pastedText.replace(/[^a-zA-Z0-9]/g, '').substring(0, 6).toUpperCase();
-            
+
             if (cleanText.length > 0) {
-                // Distribui os caracteres nos inputs
                 for (let i = 0; i < cleanText.length; i++) {
                     if (otpInputs[i]) {
                         otpInputs[i].value = cleanText[i];
                     }
                 }
-                
-                // Foca no último preenchido
+
                 const targetFocusIdx = Math.min(cleanText.length - 1, otpInputs.length - 1);
                 if (otpInputs[targetFocusIdx]) otpInputs[targetFocusIdx].focus();
-                
-                // Se completou 6 dígitos, dispara validação
+
                 if (cleanText.length === 6) {
                     checkOtpCode();
                 }
@@ -363,58 +352,77 @@ document.addEventListener('DOMContentLoaded', () => {
         });
     });
 
-    // Função de validação automática e liberação do currículo
-    function checkOtpCode() {
-        const enteredCode = Array.from(otpInputs).map(inp => inp.value.trim().toUpperCase()).join('');
-        const currentHash = (typeof ROUTE_HASH !== 'undefined' && ROUTE_HASH !== '') ? ROUTE_HASH : 'DEFAULT';
+    let isVerifying = false;
 
-        // Garante que o código está completo
+    // Função de validação no backend e liberação do currículo
+    function checkOtpCode() {
+        if (isVerifying) return;
+
+        const enteredCode = Array.from(otpInputs).map(inp => inp.value.trim().toUpperCase()).join('');
+        const currentHash = (typeof ROUTE_HASH !== 'undefined' && ROUTE_HASH !== '') ? ROUTE_HASH : '';
+
         if (enteredCode.length !== 6) return;
 
-        // Limpa mensagens anteriores
-        accessMessage.className = 'access-message';
-        accessMessage.style.display = 'none';
+        isVerifying = true;
+        clearMessage();
+        otpInputs.forEach(inp => inp.disabled = true);
 
-        // Compara com o hash aleatório da rota ou com o código master
-        const isMaster = (typeof MASTER_CODE !== 'undefined' && MASTER_CODE !== '' && enteredCode === MASTER_CODE);
+        const visitorCookie = getVisitorCookie() || {};
+        const visitorName = (nameInput && nameInput.value.trim()) ? nameInput.value.trim() : (visitorCookie.name || '');
+        const visitorPhone = (phoneInput && phoneInput.value.trim()) ? phoneInput.value.trim() : (visitorCookie.phone || '');
 
-        if (enteredCode === currentHash || isMaster) {
-            // Sucesso! Modifica ícone para sucesso verde
-            if (accessIcon) accessIcon.innerHTML = '<i class="fa-solid fa-circle-check" style="color: #00ff88; filter: drop-shadow(0 0 8px rgba(0,255,136,0.3));"></i>';
-            
-            accessMessage.textContent = 'Código verificado com sucesso! Carregando currículo completo...';
-            accessMessage.classList.add('success');
-            
-            // Desabilita os campos OTP
-            otpInputs.forEach(inp => inp.disabled = true);
-            if (backToPhoneBtn) backToPhoneBtn.style.display = 'none';
-
-            // Salva credencial autorizada no LocalStorage para visitas futuras
-            const accessData = {
-                hash: enteredCode,
-                phone: isMaster ? '' : (phoneInput ? phoneInput.value : ''),
-                timestamp: Date.now()
-            };
-            localStorage.setItem('cv_access', JSON.stringify(accessData));
-
-            // Suave desvanecimento e ocultação do overlay de bloqueio após 800ms
-            setTimeout(() => {
-                if (accessOverlay) {
-                    accessOverlay.style.opacity = '0';
-                    accessOverlay.style.transition = 'opacity 0.6s ease';
-                    setTimeout(() => {
-                        grantAccess(accessData.hash, accessData.phone);
-                    }, 600);
+        fetch(BASE_DIR + '/process_access.php', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+                action: 'verify',
+                code: enteredCode,
+                route_hash: currentHash,
+                name: visitorName,
+                phone: visitorPhone
+            })
+        })
+        .then(response => response.json())
+        .then(data => {
+            if (data && data.success) {
+                if (accessIcon) {
+                    accessIcon.innerHTML = '<i class="fa-solid fa-circle-check" style="color: #00ff88; filter: drop-shadow(0 0 8px rgba(0,255,136,0.3));"></i>';
                 }
-            }, 800);
-        } else {
-            // Erro! Código de acesso incorreto
-            accessMessage.textContent = 'Código de verificação incorreto. Por favor, confira a mensagem no seu WhatsApp e digite novamente.';
-            accessMessage.classList.add('error');
-            
-            // Efeito visual sutil de alerta (limpa e foca no primeiro)
-            otpInputs.forEach(inp => inp.value = '');
+
+                showMessage(data.message || 'Código verificado com sucesso! Carregando currículo completo...', 'success');
+
+                if (backToPhoneBtn) backToPhoneBtn.style.display = 'none';
+
+                const isMaster = Boolean(data.is_master);
+                const accessData = {
+                    hash: isMaster ? '' : (data.hash || enteredCode),
+                    phone: isMaster ? '' : (data.phone || ''),
+                    isMaster: isMaster,
+                    timestamp: Date.now()
+                };
+                localStorage.setItem('cv_access', JSON.stringify(accessData));
+
+                setTimeout(() => {
+                    if (accessOverlay) {
+                        accessOverlay.style.opacity = '0';
+                        accessOverlay.style.transition = 'opacity 0.6s ease';
+                        setTimeout(() => {
+                            grantAccess(accessData.hash, accessData.phone, isMaster);
+                        }, 600);
+                    }
+                }, 800);
+            } else {
+                throw new Error((data && data.message) || 'Código de verificação incorreto.');
+            }
+        })
+        .catch(error => {
+            isVerifying = false;
+            showMessage(error.message || 'Erro ao validar o código. Tente novamente.', 'error');
+            otpInputs.forEach(inp => {
+                inp.disabled = false;
+                inp.value = '';
+            });
             if (otpInputs[0]) otpInputs[0].focus();
-        }
+        });
     }
 });

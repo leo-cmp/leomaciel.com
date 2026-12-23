@@ -9,26 +9,28 @@ require_once dirname(__DIR__, 2) . '/config.php';
 $baseDir = rtrim(dirname($_SERVER['SCRIPT_NAME']), '/\\');
 
 $accessGranted = false;
+$isMasterAccess = false;
 $routeHash = '';
 $routePhone = '';
 
-// Obtém o PATH_INFO (ex: /5DV6TK ou /5DV6TK/5531996082166)
+// Obtém o PATH_INFO (ex: /5DV6TK ou /5DV6TK/5511900000000)
 $pathInfo = isset($_SERVER['PATH_INFO']) ? trim($_SERVER['PATH_INFO'], '/') : '';
 
 if (!empty($pathInfo)) {
     // Separa o hash e o telefone da rota
     $parts = explode('/', $pathInfo);
     if (count($parts) >= 1) {
-        $routeHash = $parts[0];
-        
+        $routeHash = strtoupper(trim($parts[0]));
+
         // Se a rota usar o código master, libera o acesso imediatamente
-        if (defined('MASTER_CODE') && MASTER_CODE !== '' && $routeHash === MASTER_CODE) {
+        if (defined('MASTER_CODE') && MASTER_CODE !== '' && hash_equals(strtoupper(MASTER_CODE), $routeHash)) {
             $accessGranted = true;
+            $isMasterAccess = true;
         }
     }
     if (!$accessGranted && count($parts) >= 2) {
-        $routePhone = $parts[1];
-        
+        $routePhone = preg_replace('/\D/', '', $parts[1]);
+
         // Verifica se existe o registro correspondente no sessions.php
         if (file_exists(SESSIONS_FILE)) {
             $sessionsContent = file_get_contents(SESSIONS_FILE);
@@ -36,7 +38,10 @@ if (!empty($pathInfo)) {
             $sessions = json_decode(trim($jsonContent), true);
             if (is_array($sessions)) {
                 foreach ($sessions as $session) {
-                    if ($session['hash'] === $routeHash && $session['phone'] === $routePhone) {
+                    $sessStatus = $session['status'] ?? 'granted';
+                    $sessHash = strtoupper($session['hash'] ?? '');
+                    $sessPhone = preg_replace('/\D/', '', $session['phone'] ?? '');
+                    if ($sessStatus === 'granted' && $sessHash === $routeHash && $sessPhone === $routePhone) {
                         $accessGranted = true;
                         break;
                     }
@@ -77,9 +82,10 @@ if (empty($routeHash)) {
         // Injeção de variáveis PHP seguras para o script Javascript do cliente
         const BASE_DIR = "<?php echo htmlspecialchars($baseDir, ENT_QUOTES, 'UTF-8'); ?>";
         const ACCESS_GRANTED_FROM_SERVER = <?php echo $accessGranted ? 'true' : 'false'; ?>;
-        const ROUTE_HASH = "<?php echo htmlspecialchars($routeHash, ENT_QUOTES, 'UTF-8'); ?>";
+        const IS_MASTER_ACCESS = <?php echo $isMasterAccess ? 'true' : 'false'; ?>;
+        const ROUTE_HASH = "<?php echo $isMasterAccess ? '' : htmlspecialchars($routeHash, ENT_QUOTES, 'UTF-8'); ?>";
         const ROUTE_PHONE = "<?php echo htmlspecialchars($routePhone, ENT_QUOTES, 'UTF-8'); ?>";
-        const MASTER_CODE = "<?php echo defined('MASTER_CODE') ? htmlspecialchars(MASTER_CODE, ENT_QUOTES, 'UTF-8') : ''; ?>";
+        const WHATSAPP_OWNER_PHONE = "<?php echo defined('WHATSAPP_OWNER_PHONE') ? htmlspecialchars(WHATSAPP_OWNER_PHONE, ENT_QUOTES, 'UTF-8') : ''; ?>";
     </script>
 </head>
 <body>
@@ -393,34 +399,41 @@ if (empty($routeHash)) {
 
         <!-- RODAPÉ EXCLUSIVO PARA IMPRESSÃO -->
         <footer class="print-only-footer">
-            <p>Para visualizar online acesse: <strong id="printFooterLink">leomaciel.com/cv/<?php if (!defined('MASTER_CODE') || $routeHash !== MASTER_CODE): ?><span id="cvHash"><?php echo htmlspecialchars($routeHash, ENT_QUOTES, 'UTF-8'); ?></span><?php endif; ?></strong></p>
+            <p>Para visualizar online acesse: <strong id="printFooterLink">leomaciel.com/cv/<?php if (!$isMasterAccess): ?><span id="cvHash"><?php echo htmlspecialchars($routeHash, ENT_QUOTES, 'UTF-8'); ?></span><?php endif; ?></strong></p>
         </footer>
     </div>
 
-    <!-- OVERLAY DE ACESSO RESTRITO VIA WHATSAPP (Bloqueia visualização web não autorizada) -->
+    <!-- OVERLAY DE ACESSO RESTRITO (Bloqueia visualização web não autorizada) -->
     <div id="accessOverlay" class="access-overlay">
         <div class="access-card">
             <div class="access-icon" id="accessIcon">
                 <i class="fa-solid fa-lock"></i>
             </div>
             
-            <!-- ETAPA 1: INSERIR O WHATSAPP -->
+            <!-- ETAPA 1: SOLICITAR ACESSO VIA WHATSAPP -->
             <div id="stepPhone" class="access-step">
                 <h3 class="access-title">Acesso Restrito</h3>
                 <p class="access-text">
-                    Olá! Para acessar o meu currículo completo, informe seu número de WhatsApp. O código de acesso exclusivo será enviado instantaneamente para você.
+                    Olá! Para acessar o meu currículo completo, informe seu nome e WhatsApp para solicitar o código de acesso diretamente comigo.
                 </p>
                 <hr class="access-divider">
                 <form id="accessForm" class="access-form">
                     <div class="input-group">
+                        <label for="visitorName">Seu Nome</label>
+                        <div class="input-wrapper">
+                            <i class="fa-solid fa-user input-icon"></i>
+                            <input type="text" id="visitorName" placeholder="Seu nome" required autocomplete="name">
+                        </div>
+                    </div>
+                    <div class="input-group">
                         <label for="whatsappNumber">Seu WhatsApp</label>
                         <div class="input-wrapper">
                             <i class="fa-brands fa-whatsapp input-icon"></i>
-                            <input type="tel" id="whatsappNumber" placeholder="(31) 99999-9999" required autocomplete="off">
+                            <input type="tel" id="whatsappNumber" placeholder="(11) 90000-0000" required autocomplete="tel">
                         </div>
                     </div>
                     <button type="submit" id="submitAccessBtn" class="btn-access">
-                        <span>Obter código de acesso</span> <i class="fa-solid fa-arrow-right"></i>
+                        <i class="fa-brands fa-whatsapp"></i> <span>Solicitar acesso no WhatsApp</span>
                     </button>
                     <button type="button" id="goToCodeBtn" class="btn-link">
                         Já tenho um código
@@ -428,11 +441,11 @@ if (empty($routeHash)) {
                 </form>
             </div>
 
-            <!-- ETAPA 2: INSERIR O CÓDIGO OTP -->
+            <!-- ETAPA 2: INSERIR O CÓDIGO DE ACESSO -->
             <div id="stepCode" class="access-step hidden">
                 <h3 class="access-title">Digite o Código</h3>
                 <p class="access-text">
-                    Enviamos um código de acesso de 6 caracteres para o seu WhatsApp. Insira-o abaixo:
+                    Insira abaixo o código de acesso de 6 caracteres para liberar a visualização do currículo:
                 </p>
                 <hr class="access-divider">
                 <div class="otp-container">
@@ -443,8 +456,8 @@ if (empty($routeHash)) {
                     <input type="text" class="otp-input" maxlength="1" pattern="[a-zA-Z0-9]" autocomplete="off" required>
                     <input type="text" class="otp-input" maxlength="1" pattern="[a-zA-Z0-9]" autocomplete="off" required>
                 </div>
-                <button id="backToPhoneBtn" class="btn-back">
-                    <i class="fa-solid fa-arrow-left"></i> Voltar e alterar telefone
+                <button type="button" id="backToPhoneBtn" class="btn-back">
+                    <i class="fa-solid fa-arrow-left"></i> Voltar para solicitar acesso
                 </button>
             </div>
 

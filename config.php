@@ -1,7 +1,9 @@
 <?php
 /**
- * CONFIGURAÇÃO GLOBAL - CONTROLE DE ACESSO VIA WHATSAPP (EVOLUTION API)
+ * CONFIGURAÇÃO GLOBAL - CONTROLE DE ACESSO DO CURRÍCULO
  */
+
+date_default_timezone_set('America/Sao_Paulo');
 
 // Carrega variáveis do arquivo .env se existir
 if (file_exists(__DIR__ . '/.env')) {
@@ -24,26 +26,13 @@ if (file_exists(__DIR__ . '/.env')) {
     }
 }
 
-// URL base da sua API do WhatsApp (Evolution API / Evolution Go)
-define('EVOLUTION_API_URL', getenv('EVOLUTION_API_URL') ?: 'https://whats.api.dizit.app');
-
-// URL de fallback legada (Evolution API v2) caso a Evolution Go não esteja configurada ou responda erro
-define('EVOLUTION_FALLBACK_URL', getenv('EVOLUTION_FALLBACK_URL') ?: 'https://evo2.studiopro.com.br');
-
-// Chave da API / Token da Instância na Evolution Go (apikey)
-define('EVOLUTION_API_KEY', getenv('EVOLUTION_API_KEY') ?: '');
-
-// Nome da Instância do WhatsApp criada na Evolution API (opcional na Evolution Go, obrigatório na v2)
-define('EVOLUTION_INSTANCE', getenv('EVOLUTION_INSTANCE') ?: 'LeoMaciel');
-
-// Tipo de API: 'go' (Evolution Go - whatsmeow) ou 'v2' (Evolution API v2 - Node)
-// Se não especificado no .env, detecta automaticamente pela URL
-define('EVOLUTION_API_TYPE', getenv('EVOLUTION_API_TYPE') ?: (strpos(EVOLUTION_API_URL, 'dizit.app') !== false ? 'go' : 'v2'));
+// Número do WhatsApp de destino para solicitação de acesso
+define('WHATSAPP_OWNER_PHONE', getenv('WHATSAPP_OWNER_PHONE') ?: '5531996082166');
 
 // Código mestre fixo para acesso administrativo e impressão de PDF limpo
 define('MASTER_CODE', getenv('MASTER_CODE') ?: '130490');
 
-// Caminho do arquivo de persistência local das sessões
+// Caminho do arquivo de persistência local das sessões e logs de acesso
 define('SESSIONS_FILE', __DIR__ . '/sessions.php');
 
 // Configurações de Origem de Acesso (CORS) e segurança
@@ -54,3 +43,25 @@ define('ALLOWED_ORIGINS', [
     'http://localhost',
     'http://127.0.0.1'
 ]);
+
+/**
+ * Gera o código genérico diário de 6 caracteres no padrão:
+ * [Dia da Semana PT-BR][Ano 2 dígitos][Mês PT-BR][Dia 2 dígitos]
+ * Exemplo: Quarta-feira, 23/12/2026 -> Q26D23
+ */
+function getDailyAccessCode(?int $timestamp = null): string {
+    $ts = $timestamp ?? time();
+    $weekDays = ['D', 'S', 'T', 'Q', 'Q', 'S', 'S']; // Dom, Seg, Ter, Qua, Qui, Sex, Sáb
+    $months = [
+        1 => 'J', 2 => 'F', 3 => 'M', 4 => 'A',
+        5 => 'M', 6 => 'J', 7 => 'J', 8 => 'A',
+        9 => 'S', 10 => 'O', 11 => 'N', 12 => 'D'
+    ];
+
+    $dayLetter = $weekDays[(int) date('w', $ts)];
+    $year = date('y', $ts);
+    $monthLetter = $months[(int) date('n', $ts)];
+    $day = date('d', $ts);
+
+    return $dayLetter . $year . $monthLetter . $day;
+}
